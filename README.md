@@ -1,5 +1,7 @@
 # FoodBridge – Smart Surplus Food Redistribution System
 
+FoodBridge connects food donors with NGOs and volunteers to redistribute surplus food, reduce waste, and track each donation from pickup to delivery.
+
 React + Tailwind frontend · FastAPI backend · Supabase (PostgreSQL, Auth, Storage) · Leaflet/OpenStreetMap maps. Everything runs on free tiers; no credit card or API key is needed for maps.
 
 ```
