@@ -15,9 +15,10 @@ export const supabase = createClient(
 )
 
 const apiBaseURL = import.meta.env.PROD
-  ? (import.meta.env.VITE_API_URL || 'http://localhost:8000')
+  ? (import.meta.env.VITE_API_URL?.trim() || 'https://foodbridge-lihv.onrender.com')
   : '/api'
-export const api = axios.create({ baseURL: apiBaseURL, timeout: 15000 })
+// Render's free API can take close to a minute to wake after idle time.
+export const api = axios.create({ baseURL: apiBaseURL, timeout: 60000 })
 
 // Attach the Supabase JWT to every request; FastAPI verifies it.
 api.interceptors.request.use(async (config) => {
@@ -31,6 +32,10 @@ export function errMsg(err) {
   const d = err?.response?.data?.detail
   if (Array.isArray(d)) return d.map((x) => `${x.loc?.slice(-1)[0]}: ${x.msg}`).join(', ')
   if (err?.code === 'ECONNABORTED') return 'FoodBridge took too long to respond. Check that the backend is running and try again.'
-  if (!err?.response && err?.config?.url) return 'Cannot reach the FoodBridge backend. Start it with .\\backend\\run_backend.ps1 and try again.'
+  if (!err?.response && err?.config?.url) {
+    return import.meta.env.PROD
+      ? 'Cannot reach the FoodBridge API. Check the Render API URL and frontend domain settings, then retry in a minute.'
+      : 'Cannot reach the FoodBridge backend. Start it with .\\backend\\run_backend.ps1 and try again.'
+  }
   return d || err?.message || 'Something went wrong'
 }
