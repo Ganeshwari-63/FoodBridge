@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply bg-paper text-ink font-sans antialiased; }
+  h1, h2, h3 { @apply font-display font-bold tracking-tight; }
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-forest; }
+}
+@layer components {
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn bg-forest text-white hover:bg-forest-700; }
+  .btn-accent { @apply btn bg-marigold text-ink hover:bg-marigold-700 hover:text-white; }
+  .btn-ghost { @apply btn border border-ink-300 bg-white text-ink hover:border-forest; }
+  .btn-danger { @apply btn border border-chili text-chili bg-white hover:bg-chili hover:text-white; }
+  .input { @apply min-h-11 w-full rounded-md border border-ink-300 bg-white px-3 py-2 text-base focus:border-forest sm:text-sm; }
+  .label { @apply mb-1 block text-sm font-medium; }
+  .panel { @apply rounded-lg border border-ink-300/60 bg-white; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.leaflet-container { z-index: 0; }
+.leaflet-container { touch-action: pan-x pan-y; }
+.selected-map-point-wrap { background: transparent; border: 0; }
+.selected-map-point {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #dc2626;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 55%);
+}
