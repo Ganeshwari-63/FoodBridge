@@ -24,7 +24,7 @@ export default function Register() {
   const submit = async (e) => {
     e.preventDefault(); setErr('')
     if (!supabaseConfigured) return setErr('Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in frontend/.env, then restart the frontend.')
-    if (f.role !== 'volunteer' && !pos) return setErr('Please click on the map to set your location.')
+    if (!pos) return setErr('Please click on the map to set your location. Volunteers need this to receive nearby pickup requests.')
     setBusy(true)
     try {
       const body = { ...f, lat: pos?.lat ?? null, lng: pos?.lng ?? null }
@@ -67,9 +67,7 @@ export default function Register() {
         {f.role === 'ngo' && <Field label="Registration number"><input className="input" required value={f.registration_no} onChange={set('registration_no')} /></Field>}
         {isOrg && <div className="md:col-span-2"><Field label="Address"><input className="input" required value={f.address} onChange={set('address')} /></Field></div>}
       </div>
-      {f.role === 'volunteer'
-        ? <details><summary className="cursor-pointer text-sm font-semibold">Add my area (optional, shows nearest pickups first)</summary><div className="mt-3"><MapPicker value={pos} onChange={setPos} /></div></details>
-        : <div><span className="label">{f.role === 'ngo' ? 'NGO location' : 'Pickup location'}</span><MapPicker value={pos} onChange={setPos} /></div>}
+      <div><span className="label">{f.role === 'ngo' ? 'NGO location' : f.role === 'donor' ? 'Pickup location' : 'Volunteer pickup area (required for nearby alerts)'}</span><MapPicker value={pos} onChange={setPos} /></div>
       {isOrg && <p className="text-sm text-ink-500">An admin verifies donors and NGOs before they can post or request food.</p>}
       <button className="btn-primary w-full" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
       <p className="text-sm text-ink-500">Already registered? <Link className="font-semibold text-forest underline" to="/login">Log in</Link></p>

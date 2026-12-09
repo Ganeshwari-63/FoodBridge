@@ -29,8 +29,9 @@ def stats():
                                      .eq("is_verified", False).execute().data),
         "donations_total": _count("donations"),
         "donations_active": len(get_sb().table("donations").select("id")
-                                .in_("status", ["available", "requested", "accepted", "volunteer_assigned", "picked_up"]).execute().data),
-        "donations_delivered": _count("donations", status="delivered"),
+                                .in_("status", ["available", "requested", "accepted", "volunteer_assigned", "picked_up", "sent", "delivered"]).execute().data),
+        "donations_delivered": len(get_sb().table("donations").select("id")
+                                    .in_("status", ["delivered", "received"]).execute().data),
         "donations_expired": _count("donations", status="expired"),
         "open_reports": _count("reports", status="open"),
     }

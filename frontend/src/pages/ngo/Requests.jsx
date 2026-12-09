@@ -14,8 +14,13 @@ export default function NgoRequests() {
     }
     load(); const t = setInterval(load, 20000); return () => clearInterval(t)
   }, [])
-  const active = picks?.filter((p) => p.status !== 'delivered')
-  const history = picks?.filter((p) => p.status === 'delivered')
+  const active = picks?.filter((p) => p.status !== 'received')
+  const history = picks?.filter((p) => p.status === 'received')
+  const confirmReceived = async (pickupId) => {
+    setErr('')
+    try { await api.post(`/ngo/pickups/${pickupId}/receive`); const [r, p] = await Promise.all([api.get('/ngo/requests'), api.get('/ngo/pickups')]); setReqs(r.data); setPicks(p.data) }
+    catch (e) { setErr(errMsg(e)) }
+  }
   return (
     <div>
       <h1 className="mb-4 text-3xl">Requests & history</h1>
@@ -33,8 +38,9 @@ export default function NgoRequests() {
         <ul className="space-y-3">{active.map((p) => (
           <li key={p.id} className="panel p-4">
             <p className="font-semibold">{p.donation?.title} <span className="font-normal text-ink-500">· {p.donation?.address}</span></p>
-            <p className="mb-3 text-sm text-ink-500">{p.volunteer ? `Volunteer: ${p.volunteer.full_name} (${p.volunteer.phone || 'no phone'})` : 'Waiting for a volunteer to claim this pickup'}</p>
+            <p className="mb-3 text-sm text-ink-500">{p.volunteer ? `Volunteer: ${p.volunteer.full_name} (${p.volunteer.phone || 'no phone'})` : 'Waiting for a nearby volunteer to claim this pickup'}</p>
             <Tracker status={p.donation?.status} />
+            {p.status === 'delivered' && <button className="btn-primary mt-3" onClick={() => confirmReceived(p.id)}>Confirm food received</button>}
           </li>))}</ul>
       ) : (
         history.length === 0 ? <Empty title="No completed donations yet" /> :

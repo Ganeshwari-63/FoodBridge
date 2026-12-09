@@ -3,7 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from ..core.security import require_role
 from ..core.supabase_client import get_sb
-from ..schemas.models import PickupStatusIn
+from ..schemas.models import PickupStatusIn, VolunteerAvailabilityIn
 from ..services.helpers import fetch_map, PUBLIC_PROFILE
 from ..services.notifications import notify
 from ..utils.geo import haversine_km
@@ -24,15 +24,24 @@ def _decorate(pickups: list) -> list:
 
 
 @router.get("/open")
-def open_pickups(lat: Optional[float] = None, lng: Optional[float] = None,
-                 user: dict = Depends(require_role("volunteer"))):
-    lat = lat if lat is not None else user["lat"]
-    lng = lng if lng is not None else user["lng"]
+def open_pickups(user: dict = Depends(require_role("volunteer"))):
+    lat, lng = user["lat"], user["lng"]
+    if lat is None or lng is None:
+        raise HTTPException(400, "Set your pickup area in your volunteer dashboard to see nearby requests")
+    if not user.get("is_available", True):
+        return []
     rows = _decorate(get_sb().table("pickups").select("*").eq("status", "open").execute().data)
     for p in rows:
         d = p["donation"]
-        p["distance_km"] = haversine_km(lat, lng, d["lat"], d["lng"]) if lat is not None and d else None
-    return sorted(rows, key=lambda p: (p["distance_km"] is None, p["distance_km"] or 0))
+        p["distance_km"] = haversine_km(lat, lng, d["lat"], d["lng"]) if d else None
+    return sorted([p for p in rows if p["distance_km"] is not None and p["distance_km"] <= 15], key=lambda p: p["distance_km"])
+
+
+@router.patch("/availability")
+def set_availability(data: VolunteerAvailabilityIn, user: dict = Depends(require_role("volunteer"))):
+    rows = (get_sb().table("profiles").update({"is_available": data.is_available})
+            .eq("id", user["id"]).execute().data)
+    return {"is_available": rows[0]["is_available"]}
 
 
 @router.get("/pickups")
@@ -44,7 +53,17 @@ def my_pickups(user: dict = Depends(require_role("volunteer"))):
 
 @router.post("/pickups/{pickup_id}/claim")
 def claim(pickup_id: str, user: dict = Depends(require_role("volunteer"))):
+    if not user.get("is_available", True):
+        raise HTTPException(403, "Set yourself available before accepting a pickup")
+    if user.get("lat") is None or user.get("lng") is None:
+        raise HTTPException(400, "Set your pickup area before accepting a pickup")
     sb = get_sb()
+    candidates = sb.table("pickups").select("*").eq("id", pickup_id).eq("status", "open").limit(1).execute().data
+    if not candidates:
+        raise HTTPException(409, "This pickup was already claimed")
+    donation = sb.table("donations").select("lat,lng,pickup_deadline").eq("id", candidates[0]["donation_id"]).limit(1).execute().data[0]
+    if haversine_km(user["lat"], user["lng"], donation["lat"], donation["lng"]) > 15:
+        raise HTTPException(403, "This pickup is outside your 15 km service area")
     now = datetime.now(timezone.utc).isoformat()
     # The status filter makes this safe if two volunteers click at the same time
     res = (sb.table("pickups").update({"volunteer_id": user["id"], "status": "assigned", "assigned_at": now})
@@ -65,7 +84,7 @@ def update_status(pickup_id: str, data: PickupStatusIn, user: dict = Depends(req
     if not rows:
         raise HTTPException(404, "Pickup not found")
     p = rows[0]
-    flow = {"assigned": "picked_up", "picked_up": "delivered"}
+    flow = {"assigned": "picked_up", "sent": "delivered"}
     if flow.get(p["status"]) != data.status:
         raise HTTPException(400, f"Cannot move from {p['status']} to {data.status}")
     now = datetime.now(timezone.utc).isoformat()

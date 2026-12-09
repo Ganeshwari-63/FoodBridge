@@ -15,6 +15,7 @@ create table if not exists profiles (
   lng double precision,
   is_verified boolean not null default false,
   is_active boolean not null default true,
+  is_available boolean not null default true,
   created_at timestamptz not null default now()
 );
 
@@ -33,7 +34,7 @@ create table if not exists donations (
   lng double precision not null,
   pickup_deadline timestamptz not null,
   status text not null default 'available' check (status in
-    ('available','requested','accepted','volunteer_assigned','picked_up','delivered','expired','cancelled')),
+    ('available','requested','accepted','volunteer_assigned','picked_up','sent','delivered','received','expired','cancelled')),
   deadline_alert_sent boolean not null default false,
   created_at timestamptz not null default now()
 );
@@ -54,10 +55,12 @@ create table if not exists pickups (
   donation_id uuid not null unique references donations(id) on delete cascade,
   ngo_id uuid not null references profiles(id) on delete cascade,
   volunteer_id uuid references profiles(id) on delete set null,
-  status text not null default 'open' check (status in ('open','assigned','picked_up','delivered')),
+  status text not null default 'open' check (status in ('open','assigned','picked_up','sent','delivered','received')),
   assigned_at timestamptz,
   picked_up_at timestamptz,
+  sent_at timestamptz,
   delivered_at timestamptz,
+  received_at timestamptz,
   created_at timestamptz not null default now()
 );
 
@@ -130,6 +133,16 @@ alter table reports enable row level security;
 alter table scrum_sprints enable row level security;
 alter table scrum_tasks enable row level security;
 alter table scrum_events enable row level security;
+
+-- Upgrade existing installations for volunteer availability and handoff confirmation.
+alter table profiles add column if not exists is_available boolean not null default true;
+alter table pickups add column if not exists sent_at timestamptz;
+alter table pickups add column if not exists received_at timestamptz;
+alter table donations drop constraint if exists donations_status_check;
+alter table donations add constraint donations_status_check check (status in
+  ('available','requested','accepted','volunteer_assigned','picked_up','sent','delivered','received','expired','cancelled'));
+alter table pickups drop constraint if exists pickups_status_check;
+alter table pickups add constraint pickups_status_check check (status in ('open','assigned','picked_up','sent','delivered','received'));
 
 -- Storage bucket for food images (public read, uploads go through the backend)
 insert into storage.buckets (id, name, public) values ('food-images','food-images', true)

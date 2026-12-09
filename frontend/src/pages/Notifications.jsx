@@ -5,7 +5,7 @@ import { Empty, Spinner, fmt } from '../components/ui'
 export default function Notifications() {
   const [data, setData] = useState(null)
   const load = useCallback(() => api.get('/notifications').then((r) => setData(r.data)), [])
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load(); const t = setInterval(load, 20000); return () => clearInterval(t) }, [load])
   const readAll = async () => { await api.post('/notifications/read-all'); load() }
   const readOne = async (id) => { await api.post(`/notifications/${id}/read`); load() }
   if (!data) return <Spinner />

@@ -47,6 +47,14 @@ class PickupStatusIn(BaseModel):
     status: Literal["picked_up", "delivered"]
 
 
+class VolunteerAvailabilityIn(BaseModel):
+    is_available: bool
+
+
+class FoodReceivedIn(BaseModel):
+    received: bool = True
+
+
 class ReportIn(BaseModel):
     subject: str = Field(min_length=3)
     description: str = Field(min_length=5)

@@ -70,7 +70,7 @@ function Donations() {
             <td className="px-3 py-2 font-semibold">{d.title}</td><td className="px-3 py-2">{d.donor?.org_name || d.donor?.full_name}</td>
             <td className="px-3 py-2">{d.quantity} {d.unit}</td><td className="px-3 py-2">{fmt(d.pickup_deadline)}</td>
             <td className="px-3 py-2"><StatusBadge status={d.status} /></td>
-            <td className="px-3 py-2">{!['delivered', 'cancelled', 'expired'].includes(d.status) && <button className="btn-danger" onClick={() => cancel(d.id)}>Cancel</button>}</td>
+            <td className="px-3 py-2">{!['delivered', 'received', 'cancelled', 'expired'].includes(d.status) && <button className="btn-danger" onClick={() => cancel(d.id)}>Cancel</button>}</td>
           </tr>))}</tbody>
       </table>
     </div>

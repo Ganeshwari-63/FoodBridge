@@ -45,6 +45,11 @@ export default function DonorDashboard() {
     if (!confirm('Cancel this donation?')) return
     try { await api.post(`/donations/${id}/cancel`); load() } catch (e) { setErr(errMsg(e)) }
   }
+  const confirmSent = async (id) => {
+    setErr('')
+    try { await api.post(`/donations/${id}/confirm-sent`); load() }
+    catch (e) { setErr(errMsg(e)) }
+  }
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -74,6 +79,8 @@ export default function DonorDashboard() {
                   Requests{d.request_count > 0 && ` (${d.request_count} new)`}
                 </button>
                 {['available', 'requested'].includes(d.status) && <button className="btn-danger" onClick={() => cancel(d.id)}>Cancel</button>}
+                {d.status === 'picked_up' && <button className="btn-primary" onClick={() => confirmSent(d.id)}>Confirm food sent</button>}
+                {d.status === 'sent' && <span className="self-center text-sm text-ink-500">Food sent; volunteer is taking it to the NGO.</span>}
               </div>
               {open === d.id && <Requests donation={d} onChange={load} />}
             </li>

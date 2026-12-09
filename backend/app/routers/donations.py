@@ -7,7 +7,7 @@ from ..core.security import require_role
 from ..core.supabase_client import get_sb
 from ..schemas.models import DonationIn, RequestIn
 from ..services.helpers import fetch_map, PUBLIC_PROFILE
-from ..services.notifications import notify, notify_role
+from ..services.notifications import notify, notify_nearby_volunteers
 from ..utils.geo import haversine_km
 
 router = APIRouter(prefix="/donations", tags=["Donations"])
@@ -156,8 +156,27 @@ def accept_request(request_id: str, user: dict = Depends(require_role("donor")))
     sb.table("donations").update({"status": "accepted"}).eq("id", d["id"]).execute()
     sb.table("pickups").insert({"donation_id": d["id"], "ngo_id": req["ngo_id"], "status": "open"}).execute()
     notify(req["ngo_id"], "Request accepted", f"Your request for '{d['title']}' was accepted. A volunteer will be assigned.")
-    notify_role("volunteer", "Pickup needs a volunteer", f"Pickup for '{d['title']}' is open. Claim it in your dashboard.")
+    notify_nearby_volunteers(d["lat"], d["lng"], "Nearby pickup available", d["title"])
     return {"message": "Request accepted"}
+
+
+@router.post("/{donation_id}/confirm-sent")
+def confirm_food_sent(donation_id: str, user: dict = Depends(require_role("donor"))):
+    """Donor confirms handoff after the assigned volunteer records collection."""
+    sb = get_sb()
+    donation = _own_donation(donation_id, user)
+    pickup = sb.table("pickups").select("*").eq("donation_id", donation_id).limit(1).execute().data
+    if not pickup or pickup[0]["status"] != "picked_up":
+        raise HTTPException(400, "The volunteer must mark the food as picked up before you confirm it was sent")
+    now = datetime.now(timezone.utc).isoformat()
+    updated = sb.table("pickups").update({"status": "sent", "sent_at": now}).eq("id", pickup[0]["id"]).eq("status", "picked_up").execute().data
+    if not updated:
+        raise HTTPException(409, "Pickup status changed. Refresh and try again")
+    sb.table("donations").update({"status": "sent"}).eq("id", donation_id).execute()
+    notify(pickup[0]["ngo_id"], "Food sent", f"The donor confirmed '{donation['title']}' has been sent with the volunteer.")
+    if pickup[0].get("volunteer_id"):
+        notify(pickup[0]["volunteer_id"], "Donor confirmed handoff", f"'{donation['title']}' is confirmed as sent. Continue to the NGO.")
+    return {"message": "Food marked as sent"}
 
 
 @router.post("/requests/{request_id}/reject")

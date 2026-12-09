@@ -16,6 +16,8 @@ def register(data: RegisterIn):
         raise HTTPException(400, "NGOs must provide organisation name and registration number")
     if data.role in ("ngo", "donor") and (data.lat is None or data.lng is None or not data.address):
         raise HTTPException(400, "Please pick your location on the map and enter an address")
+    if data.role == "volunteer" and (data.lat is None or data.lng is None):
+        raise HTTPException(400, "Volunteers must set a pickup area on the map to receive nearby requests")
     sb = get_sb()
     try:
         res = sb.auth.admin.create_user(
@@ -28,6 +30,8 @@ def register(data: RegisterIn):
         raise HTTPException(400, "Could not create account. Check the email and try again.")
     profile = data.model_dump(exclude={"password"})
     profile.update({"id": uid, "is_verified": data.role == "volunteer"})
+    if data.role == "volunteer":
+        profile["is_available"] = True
     try:
         sb.table("profiles").insert(profile).execute()
     except Exception as exc:

@@ -6,7 +6,7 @@ export const fmt = (d) => (d ? new Date(d).toLocaleString([], { dateStyle: 'medi
 const COLORS = {
   available: 'bg-forest-100 text-forest', requested: 'bg-marigold-100 text-marigold-700',
   accepted: 'bg-blue-100 text-blue-800', volunteer_assigned: 'bg-indigo-100 text-indigo-800',
-  picked_up: 'bg-orange-100 text-orange-800', delivered: 'bg-forest text-white',
+  picked_up: 'bg-orange-100 text-orange-800', sent: 'bg-blue-100 text-blue-800', delivered: 'bg-forest text-white', received: 'bg-forest text-white',
   expired: 'bg-ink-300/40 text-ink-500', cancelled: 'bg-ink-300/40 text-ink-500',
   pending: 'bg-marigold-100 text-marigold-700', rejected: 'bg-red-100 text-chili',
   open: 'bg-marigold-100 text-marigold-700', assigned: 'bg-indigo-100 text-indigo-800', resolved: 'bg-forest-100 text-forest',
@@ -56,7 +56,7 @@ export const Tabs = ({ tabs, value, onChange }) => (
   </div>
 )
 
-const STEPS = ['available', 'requested', 'accepted', 'volunteer_assigned', 'picked_up', 'delivered']
+const STEPS = ['available', 'requested', 'accepted', 'volunteer_assigned', 'picked_up', 'sent', 'delivered', 'received']
 export function Tracker({ status }) {
   if (['expired', 'cancelled'].includes(status)) return <StatusBadge status={status} />
   const idx = STEPS.indexOf(status)
