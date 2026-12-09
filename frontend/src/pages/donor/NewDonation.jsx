@@ -8,6 +8,11 @@ import { MapPicker } from '../../components/MapView'
 const CATEGORIES = ['Cooked meals', 'Bakery', 'Fruits & vegetables', 'Packaged food', 'Dairy', 'Beverages', 'Other']
 const UNITS = ['kg', 'plates', 'packets', 'litres', 'pieces']
 
+function localDateTimeValue(date) {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+  return local.toISOString().slice(0, 16)
+}
+
 export default function NewDonation() {
   const { user } = useAuth()
   const nav = useNavigate()
@@ -16,11 +21,17 @@ export default function NewDonation() {
   const [file, setFile] = useState(null)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [deadlineMin, setDeadlineMin] = useState(() => localDateTimeValue(new Date()))
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
   const submit = async (e) => {
     e.preventDefault(); setErr('')
     if (!pos) return setErr('Click the map to set the pickup location.')
+    const deadline = new Date(f.pickup_deadline)
+    if (!f.pickup_deadline || Number.isNaN(deadline.getTime()) || deadline <= new Date()) {
+      setDeadlineMin(localDateTimeValue(new Date()))
+      return setErr('Choose a safe pickup deadline later than the current time.')
+    }
     setBusy(true)
     try {
       let image_url = null
@@ -30,7 +41,7 @@ export default function NewDonation() {
       }
       await api.post('/donations', {
         ...f, quantity: Number(f.quantity), servings: Number(f.servings || 1), image_url,
-        lat: pos.lat, lng: pos.lng, pickup_deadline: new Date(f.pickup_deadline).toISOString(),
+        lat: pos.lat, lng: pos.lng, pickup_deadline: deadline.toISOString(),
       })
       nav('/donor')
     } catch (ex) { setErr(errMsg(ex)) }
@@ -48,7 +59,7 @@ export default function NewDonation() {
         <Field label="Meals it can serve"><input className="input" type="number" min="1" required value={f.servings} onChange={set('servings')} /></Field>
       </div>
       <Field label="Notes (ingredients, allergens, packaging)"><textarea className="input" rows={2} value={f.description} onChange={set('description')} /></Field>
-      <Field label="Safe pickup deadline"><input className="input" type="datetime-local" required value={f.pickup_deadline} onChange={set('pickup_deadline')} /></Field>
+      <Field label="Safe pickup deadline"><input className="input" type="datetime-local" min={deadlineMin} required value={f.pickup_deadline} onChange={set('pickup_deadline')} /></Field>
       <Field label="Photo (JPG, PNG or WEBP, max 5 MB)"><input className="input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files[0])} /></Field>
       <Field label="Pickup address"><input className="input" required value={f.address} onChange={set('address')} /></Field>
       <MapPicker value={pos} onChange={setPos} />
