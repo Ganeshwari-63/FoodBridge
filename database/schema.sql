@@ -81,6 +81,44 @@ create table if not exists reports (
   created_at timestamptz not null default now()
 );
 
+-- Admin-only Scrum workspace: product backlog, sprint planning, task board and ceremony notes.
+create table if not exists scrum_sprints (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 2 and 80),
+  goal text not null check (char_length(goal) between 3 and 500),
+  start_date date not null,
+  end_date date not null,
+  status text not null default 'planned' check (status in ('planned','active','completed')),
+  created_at timestamptz not null default now(),
+  check (end_date >= start_date)
+);
+
+create table if not exists scrum_tasks (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 3 and 160),
+  description text,
+  module text not null,
+  priority text not null default 'medium' check (priority in ('low','medium','high')),
+  story_points int check (story_points between 1 and 21),
+  assignee text,
+  status text not null default 'backlog' check (status in ('backlog','todo','in_progress','review','done')),
+  sprint_id uuid references scrum_sprints(id) on delete set null,
+  created_by uuid references profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_scrum_tasks_sprint_status on scrum_tasks(sprint_id, status);
+
+create table if not exists scrum_events (
+  id uuid primary key default gen_random_uuid(),
+  sprint_id uuid not null references scrum_sprints(id) on delete cascade,
+  ceremony text not null check (ceremony in ('planning','review','retrospective')),
+  outcome text not null check (char_length(outcome) between 3 and 3000),
+  action_items text,
+  created_by uuid references profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
 -- Row Level Security: enabled with NO public policies. The browser can never read
 -- these tables directly; only the FastAPI backend (service key) can.
 alter table profiles enable row level security;
@@ -89,6 +127,9 @@ alter table donation_requests enable row level security;
 alter table pickups enable row level security;
 alter table notifications enable row level security;
 alter table reports enable row level security;
+alter table scrum_sprints enable row level security;
+alter table scrum_tasks enable row level security;
+alter table scrum_events enable row level security;
 
 -- Storage bucket for food images (public read, uploads go through the backend)
 insert into storage.buckets (id, name, public) values ('food-images','food-images', true)

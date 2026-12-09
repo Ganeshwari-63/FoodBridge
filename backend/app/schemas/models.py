@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional, Literal
 from pydantic import BaseModel, EmailStr, Field
 
@@ -59,3 +59,37 @@ class VerifyIn(BaseModel):
 
 class ActiveIn(BaseModel):
     is_active: bool
+
+
+class ScrumSprintIn(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    goal: str = Field(min_length=3, max_length=500)
+    start_date: date
+    end_date: date
+
+
+class ScrumTaskIn(BaseModel):
+    title: str = Field(min_length=3, max_length=160)
+    description: Optional[str] = Field(default=None, max_length=2000)
+    module: str = Field(min_length=2, max_length=80)
+    priority: Literal["low", "medium", "high"] = "medium"
+    story_points: Optional[int] = Field(default=None, ge=1, le=21)
+    assignee: Optional[str] = Field(default=None, max_length=100)
+    sprint_id: Optional[str] = None
+
+
+class ScrumTaskUpdate(BaseModel):
+    status: Optional[Literal["backlog", "todo", "in_progress", "review", "done"]] = None
+    sprint_id: Optional[str] = None
+    assignee: Optional[str] = Field(default=None, max_length=100)
+
+
+class ScrumSprintUpdate(BaseModel):
+    status: Literal["planned", "active", "completed"]
+
+
+class ScrumEventIn(BaseModel):
+    sprint_id: str
+    ceremony: Literal["planning", "review", "retrospective"]
+    outcome: str = Field(min_length=3, max_length=3000)
+    action_items: Optional[str] = Field(default=None, max_length=2000)

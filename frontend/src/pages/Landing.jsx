@@ -8,15 +8,6 @@ const STEPS = [
   ['A volunteer delivers', 'Volunteers claim the pickup, collect the food and mark it delivered.'],
 ]
 
-const SPRINTS = [
-  ['Sprint 0', 'Week 1', 'Plan and design', 'Requirements, architecture, backlog and UML diagrams.'],
-  ['Sprint 1', 'Weeks 2–3', 'Data and access', 'Supabase schema, authentication and user roles.'],
-  ['Sprint 2', 'Weeks 4–5', 'Food matching', 'Donor listings, NGO requests and nearby-food matching.'],
-  ['Sprint 3', 'Week 6', 'Pickup workflow', 'Volunteer pickups, notifications and deadline alerts.'],
-  ['Sprint 4', 'Week 7', 'Admin and quality', 'Verification, impact dashboard, testing and fixes.'],
-  ['Sprint 5', 'Week 8', 'Release and review', 'Deployment, documentation and viva preparation.'],
-]
-
 export default function Landing() {
   const { user } = useAuth()
   const impact = useImpact()
@@ -52,45 +43,6 @@ export default function Landing() {
             </li>
           ))}
         </ol>
-      </section>
-      <section aria-labelledby="agile-heading" className="rounded-xl border border-forest-100 bg-white p-5 sm:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="mb-2 inline-flex rounded-full bg-forest-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-forest">Development approach · Scrum</p>
-            <h2 id="agile-heading" className="text-2xl sm:text-3xl">Built in small, reviewable steps</h2>
-          </div>
-          <span className="rounded-md bg-marigold-100 px-3 py-2 text-sm font-semibold text-ink">8-week project plan</span>
-        </div>
-        <p className="mt-3 max-w-3xl text-ink-500">
-          FoodBridge uses Scrum to deliver working parts incrementally. Each sprint has a clear goal; feedback from reviews helps prioritize the next work in the backlog.
-        </p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          {[
-            ['Plan', 'Choose a small sprint goal from the prioritized backlog.'],
-            ['Build and check in', 'Implement features, share progress and address blockers.'],
-            ['Review and improve', 'Demonstrate the increment, collect feedback and adjust the next sprint.'],
-          ].map(([title, description], index) => (
-            <div key={title} className="rounded-lg bg-paper p-4">
-              <span className="text-xs font-bold uppercase tracking-wide text-forest">{index + 1} · Scrum cycle</span>
-              <h3 className="mt-2 text-lg">{title}</h3>
-              <p className="mt-1 text-sm text-ink-500">{description}</p>
-            </div>
-          ))}
-        </div>
-        <h3 className="mb-3 mt-6 text-lg">FoodBridge sprint roadmap</h3>
-        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {SPRINTS.map(([sprint, duration, goal, details]) => (
-            <li key={sprint} className="rounded-lg border border-ink-300/60 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-display font-bold text-forest">{sprint}</span>
-                <span className="text-xs font-semibold text-ink-500">{duration}</span>
-              </div>
-              <h4 className="mt-2 font-semibold">{goal}</h4>
-              <p className="mt-1 text-sm text-ink-500">{details}</p>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-4 text-xs text-ink-500">Scrum artifacts: product backlog, sprint backlog and a working increment. Events: sprint planning, check-ins, review and retrospective.</p>
       </section>
     </div>
   )

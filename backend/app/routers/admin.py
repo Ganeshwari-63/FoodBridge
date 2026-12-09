@@ -2,7 +2,10 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from ..core.security import require_role
 from ..core.supabase_client import get_sb
-from ..schemas.models import VerifyIn, ActiveIn
+from ..schemas.models import (
+    VerifyIn, ActiveIn, ScrumSprintIn, ScrumSprintUpdate,
+    ScrumTaskIn, ScrumTaskUpdate, ScrumEventIn,
+)
 from ..services.helpers import fetch_map
 from ..services.notifications import notify
 
@@ -99,3 +102,83 @@ def resolve(report_id: str):
         raise HTTPException(404, "Report not found")
     notify(rows[0]["reporter_id"], "Report resolved", f"Your report '{rows[0]['subject']}' was resolved.")
     return rows[0]
+
+
+@router.get("/scrum/board")
+def scrum_board():
+    """Return the admin-only product backlog, sprint board and recorded ceremonies."""
+    sb = get_sb()
+    return {
+        "sprints": sb.table("scrum_sprints").select("*").order("start_date", desc=True).execute().data,
+        "tasks": sb.table("scrum_tasks").select("*").order("created_at", desc=True).execute().data,
+        "events": sb.table("scrum_events").select("*").order("created_at", desc=True).limit(50).execute().data,
+    }
+
+
+@router.post("/scrum/sprints", status_code=201)
+def create_scrum_sprint(data: ScrumSprintIn):
+    if data.end_date < data.start_date:
+        raise HTTPException(400, "Sprint end date must be on or after its start date")
+    row = get_sb().table("scrum_sprints").insert(data.model_dump(mode="json")).execute().data
+    return row[0]
+
+
+@router.patch("/scrum/sprints/{sprint_id}")
+def update_scrum_sprint(sprint_id: str, data: ScrumSprintUpdate):
+    sb = get_sb()
+    existing = sb.table("scrum_sprints").select("id").eq("id", sprint_id).limit(1).execute().data
+    if not existing:
+        raise HTTPException(404, "Sprint not found")
+    if data.status == "active":
+        active = sb.table("scrum_sprints").select("id").eq("status", "active").execute().data
+        if any(sprint["id"] != sprint_id for sprint in active):
+            raise HTTPException(409, "Complete or pause the active sprint before starting another")
+    rows = sb.table("scrum_sprints").update(data.model_dump()).eq("id", sprint_id).execute().data
+    return rows[0]
+
+
+@router.post("/scrum/tasks", status_code=201)
+def create_scrum_task(data: ScrumTaskIn, admin: dict = Depends(require_role("admin"))):
+    sb = get_sb()
+    values = data.model_dump()
+    if values.get("sprint_id"):
+        sprint = sb.table("scrum_sprints").select("id").eq("id", values["sprint_id"]).limit(1).execute().data
+        if not sprint:
+            raise HTTPException(404, "Sprint not found")
+    values.update({"created_by": admin["id"], "status": "todo" if values.get("sprint_id") else "backlog"})
+    rows = sb.table("scrum_tasks").insert(values).execute().data
+    return rows[0]
+
+
+@router.patch("/scrum/tasks/{task_id}")
+def update_scrum_task(task_id: str, data: ScrumTaskUpdate):
+    changes = data.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(400, "No task changes supplied")
+    sb = get_sb()
+    exists = sb.table("scrum_tasks").select("id").eq("id", task_id).limit(1).execute().data
+    if not exists:
+        raise HTTPException(404, "Task not found")
+    if changes.get("sprint_id"):
+        sprint = sb.table("scrum_sprints").select("id").eq("id", changes["sprint_id"]).limit(1).execute().data
+        if not sprint:
+            raise HTTPException(404, "Sprint not found")
+        if changes["sprint_id"]:
+            current = sb.table("scrum_tasks").select("status").eq("id", task_id).limit(1).execute().data[0]
+            if current["status"] == "backlog":
+                changes["status"] = "todo"
+    elif "sprint_id" in changes:
+        changes["status"] = "backlog"
+    rows = sb.table("scrum_tasks").update(changes).eq("id", task_id).execute().data
+    return rows[0]
+
+
+@router.post("/scrum/events", status_code=201)
+def record_scrum_event(data: ScrumEventIn, admin: dict = Depends(require_role("admin"))):
+    sb = get_sb()
+    sprint = sb.table("scrum_sprints").select("id").eq("id", data.sprint_id).limit(1).execute().data
+    if not sprint:
+        raise HTTPException(404, "Sprint not found")
+    values = data.model_dump()
+    values["created_by"] = admin["id"]
+    return sb.table("scrum_events").insert(values).execute().data[0]

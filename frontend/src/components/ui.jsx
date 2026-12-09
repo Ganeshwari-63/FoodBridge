@@ -10,6 +10,9 @@ const COLORS = {
   expired: 'bg-ink-300/40 text-ink-500', cancelled: 'bg-ink-300/40 text-ink-500',
   pending: 'bg-marigold-100 text-marigold-700', rejected: 'bg-red-100 text-chili',
   open: 'bg-marigold-100 text-marigold-700', assigned: 'bg-indigo-100 text-indigo-800', resolved: 'bg-forest-100 text-forest',
+  planned: 'bg-blue-100 text-blue-800', active: 'bg-forest-100 text-forest', completed: 'bg-forest text-white',
+  backlog: 'bg-ink-300/40 text-ink-500', todo: 'bg-blue-100 text-blue-800', in_progress: 'bg-indigo-100 text-indigo-800',
+  review: 'bg-marigold-100 text-marigold-700', done: 'bg-forest text-white',
 }
 export const StatusBadge = ({ status }) => (
   <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${COLORS[status] || 'bg-ink-300/40'}`}>

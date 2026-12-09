@@ -10,6 +10,8 @@ import NgoBrowse from './pages/ngo/Browse'
 import NgoRequests from './pages/ngo/Requests'
 import VolunteerPickups from './pages/volunteer/Pickups'
 import Admin from './pages/admin/Admin'
+import AdminScrum from './pages/admin/Scrum'
+import AdminLayout from './components/AdminLayout'
 import Notifications from './pages/Notifications'
 import Report from './pages/Report'
 
@@ -27,10 +29,13 @@ export default function App() {
         <Route path="/ngo" element={guard(['ngo'], <NgoBrowse />)} />
         <Route path="/ngo/requests" element={guard(['ngo'], <NgoRequests />)} />
         <Route path="/volunteer" element={guard(['volunteer'], <VolunteerPickups />)} />
-        <Route path="/admin" element={guard(['admin'], <Admin />)} />
         <Route path="/notifications" element={guard(null, <Notifications />)} />
         <Route path="/report" element={guard(['donor', 'ngo', 'volunteer'], <Report />)} />
         <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+      <Route element={guard(['admin'], <AdminLayout />)}>
+        <Route path="/admin" element={<Admin />} />
+        <Route path="/admin/scrum" element={<AdminScrum />} />
       </Route>
     </Routes>
   )

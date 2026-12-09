@@ -7,7 +7,6 @@ const LINKS = {
   donor: [['/donor', 'My donations'], ['/donor/new', 'Add food']],
   ngo: [['/ngo', 'Find food'], ['/ngo/requests', 'Requests & history']],
   volunteer: [['/volunteer', 'Pickups']],
-  admin: [['/admin', 'Dashboard']],
 }
 
 export default function Layout() {
