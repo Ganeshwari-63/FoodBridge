@@ -3,6 +3,7 @@ import { api, errMsg } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 import { Alert, Empty, Spinner, fmt } from '../../components/ui'
 import { DonationMap } from '../../components/MapView'
+import NgoReceiptActions from '../../components/NgoReceiptActions'
 
 export default function NgoBrowse() {
   const { user } = useAuth()
@@ -31,6 +32,7 @@ export default function NgoBrowse() {
           </select>
         </label>
       </div>
+      <NgoReceiptActions />
       <Alert>{err}</Alert><Alert kind="ok">{ok}</Alert>
       {!items ? <Spinner /> : items.length === 0 ? (
         <Empty title="No food available within this radius" hint="Try a larger radius. You will get an alert when a donor posts nearby." />
