@@ -29,9 +29,9 @@ def register(data: RegisterIn):
         logger.error("Supabase Auth admin.create_user failed (%s): %s", type(exc).__name__, exc)
         raise HTTPException(400, "Could not create account. Check the email and try again.")
     profile = data.model_dump(exclude={"password"})
-    profile.update({"id": uid, "is_verified": data.role == "volunteer"})
+    profile.update({"id": uid, "is_verified": False})
     if data.role == "volunteer":
-        profile["is_available"] = True
+        profile["is_available"] = False
     try:
         sb.table("profiles").insert(profile).execute()
     except Exception as exc:
@@ -41,7 +41,7 @@ def register(data: RegisterIn):
         except Exception:
             pass
         raise HTTPException(500, "Could not finish account setup. Please try again later.")
-    if data.role in ("donor", "ngo"):
+    if data.role in ("donor", "ngo", "volunteer"):
         try:
             notify_role("admin", "New verification request",
                         f"{data.org_name or data.full_name} registered as {data.role}.", only_verified=False)

@@ -68,7 +68,7 @@ export default function Register() {
         {isOrg && <div className="md:col-span-2"><Field label="Address"><input className="input" required value={f.address} onChange={set('address')} /></Field></div>}
       </div>
       <div><span className="label">{f.role === 'ngo' ? 'NGO location' : f.role === 'donor' ? 'Pickup location' : 'Volunteer pickup area (required for nearby alerts)'}</span><MapPicker value={pos} onChange={setPos} /></div>
-      {isOrg && <p className="text-sm text-ink-500">An admin verifies donors and NGOs before they can post or request food.</p>}
+      <p className="text-sm text-ink-500">An admin reviews every donor, NGO and volunteer account. You can log in while waiting; role actions unlock automatically after approval.</p>
       <button className="btn-primary w-full" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
       <p className="text-sm text-ink-500">Already registered? <Link className="font-semibold text-forest underline" to="/login">Log in</Link></p>
     </form>

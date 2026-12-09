@@ -25,7 +25,7 @@ def stats():
         "donors": _count("profiles", role="donor"),
         "ngos": _count("profiles", role="ngo"),
         "volunteers": _count("profiles", role="volunteer"),
-        "pending_verifications": len(get_sb().table("profiles").select("id").in_("role", ["donor", "ngo"])
+        "pending_verifications": len(get_sb().table("profiles").select("id").in_("role", ["donor", "ngo", "volunteer"])
                                      .eq("is_verified", False).execute().data),
         "donations_total": _count("donations"),
         "donations_active": len(get_sb().table("donations").select("id")
@@ -47,9 +47,14 @@ def users(role: Optional[str] = None):
 
 @router.patch("/users/{user_id}/verify")
 def verify(user_id: str, data: VerifyIn):
-    rows = get_sb().table("profiles").update({"is_verified": data.is_verified}).eq("id", user_id).execute().data
-    if not rows:
+    sb = get_sb()
+    target = sb.table("profiles").select("id,role").eq("id", user_id).limit(1).execute().data
+    if not target:
         raise HTTPException(404, "User not found")
+    changes = {"is_verified": data.is_verified}
+    if target[0]["role"] == "volunteer":
+        changes["is_available"] = data.is_verified
+    rows = sb.table("profiles").update(changes).eq("id", user_id).execute().data
     notify(user_id, "Verification update",
            "Your account has been verified. You can start using FoodBridge." if data.is_verified
            else "Your verification was removed by an admin.")

@@ -26,7 +26,7 @@ export default function Layout() {
     return () => clearInterval(t)
   }, [user])
 
-  const needsVerify = user && ['donor', 'ngo'].includes(user.role) && !user.is_verified
+  const needsVerify = user && ['donor', 'ngo', 'volunteer'].includes(user.role) && !user.is_verified
 
   return (
     <div className="min-h-screen">
@@ -100,7 +100,7 @@ export default function Layout() {
       </header>
       {needsVerify && (
         <div className="bg-marigold-100 px-4 py-2 text-center text-sm">
-          Your account is waiting for admin verification. You can log in, but posting or requesting food unlocks after approval.
+          Your {user.role} account is waiting for admin approval. FoodBridge will refresh this status automatically after approval.
         </div>
       )}
       <main className="mx-auto max-w-6xl px-3 py-5 sm:px-6 sm:py-8 lg:px-8"><Outlet /></main>

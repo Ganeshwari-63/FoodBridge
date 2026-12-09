@@ -11,6 +11,12 @@ from ..utils.geo import haversine_km
 router = APIRouter(prefix="/volunteer", tags=["Volunteer"])
 
 
+def approved_volunteer(user: dict = Depends(require_role("volunteer"))) -> dict:
+    if not user["is_verified"]:
+        raise HTTPException(403, "Your volunteer account is waiting for admin approval")
+    return user
+
+
 def _decorate(pickups: list) -> list:
     dons = fetch_map("donations", [p["donation_id"] for p in pickups])
     donors = fetch_map("profiles", [d["donor_id"] for d in dons.values()], PUBLIC_PROFILE)
@@ -24,7 +30,7 @@ def _decorate(pickups: list) -> list:
 
 
 @router.get("/open")
-def open_pickups(user: dict = Depends(require_role("volunteer"))):
+def open_pickups(user: dict = Depends(approved_volunteer)):
     lat, lng = user["lat"], user["lng"]
     if lat is None or lng is None:
         raise HTTPException(400, "Set your pickup area in your volunteer dashboard to see nearby requests")
@@ -38,21 +44,21 @@ def open_pickups(user: dict = Depends(require_role("volunteer"))):
 
 
 @router.patch("/availability")
-def set_availability(data: VolunteerAvailabilityIn, user: dict = Depends(require_role("volunteer"))):
+def set_availability(data: VolunteerAvailabilityIn, user: dict = Depends(approved_volunteer)):
     rows = (get_sb().table("profiles").update({"is_available": data.is_available})
             .eq("id", user["id"]).execute().data)
     return {"is_available": rows[0]["is_available"]}
 
 
 @router.get("/pickups")
-def my_pickups(user: dict = Depends(require_role("volunteer"))):
+def my_pickups(user: dict = Depends(approved_volunteer)):
     rows = (get_sb().table("pickups").select("*").eq("volunteer_id", user["id"])
             .order("created_at", desc=True).execute().data)
     return _decorate(rows)
 
 
 @router.post("/pickups/{pickup_id}/claim")
-def claim(pickup_id: str, user: dict = Depends(require_role("volunteer"))):
+def claim(pickup_id: str, user: dict = Depends(approved_volunteer)):
     if not user.get("is_available", True):
         raise HTTPException(403, "Set yourself available before accepting a pickup")
     if user.get("lat") is None or user.get("lng") is None:
@@ -78,7 +84,7 @@ def claim(pickup_id: str, user: dict = Depends(require_role("volunteer"))):
 
 
 @router.post("/pickups/{pickup_id}/status")
-def update_status(pickup_id: str, data: PickupStatusIn, user: dict = Depends(require_role("volunteer"))):
+def update_status(pickup_id: str, data: PickupStatusIn, user: dict = Depends(approved_volunteer)):
     sb = get_sb()
     rows = sb.table("pickups").select("*").eq("id", pickup_id).eq("volunteer_id", user["id"]).execute().data
     if not rows:

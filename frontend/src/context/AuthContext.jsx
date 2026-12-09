@@ -33,6 +33,32 @@ export function AuthProvider({ children }) {
     return () => sub.subscription.unsubscribe()
   }, [loadProfile])
 
+  // Admin verification and role changes happen on the server while users may
+  // stay signed in. Refresh pending profiles automatically and on tab return.
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    const refreshProfile = async () => {
+      try {
+        const profile = (await api.get('/auth/me')).data
+        if (active) setUser(profile)
+      } catch (error) {
+        if (active && [401, 403].includes(error?.response?.status)) {
+          await supabase.auth.signOut().catch(() => {})
+          setUser(null)
+        }
+      }
+    }
+    window.addEventListener('focus', refreshProfile)
+    const waitingForApproval = ['donor', 'ngo', 'volunteer'].includes(user.role) && !user.is_verified
+    const timer = waitingForApproval ? window.setInterval(refreshProfile, 15000) : null
+    return () => {
+      active = false
+      window.removeEventListener('focus', refreshProfile)
+      if (timer) window.clearInterval(timer)
+    }
+  }, [user?.id, user?.role, user?.is_verified])
+
   const login = async (email, password) => {
     if (!supabaseConfigured) throw new Error('Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in frontend/.env, then restart the frontend.')
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
